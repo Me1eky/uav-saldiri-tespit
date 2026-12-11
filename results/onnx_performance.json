@@ -1,0 +1,15 @@
+{
+    "test_kayit_sayisi": 169555,
+    "xgboost_accuracy": 0.999964613252337,
+    "onnx_accuracy": 0.999964613252337,
+    "xgboost_macro_f1": 0.9988136923031958,
+    "onnx_macro_f1": 0.9988136923031958,
+    "tahmin_uyumu_yuzde": 100.0,
+    "farkli_tahmin_sayisi": 0,
+    "xgboost_sure_saniye": 0.414756900001521,
+    "onnx_sure_saniye": 2.7904994999989867,
+    "xgboost_kayit_saniye": 408805.7365637032,
+    "onnx_kayit_saniye": 60761.523161018864,
+    "xgboost_boyut_kb": 268.60546875,
+    "onnx_boyut_kb": 116.970703125
+}

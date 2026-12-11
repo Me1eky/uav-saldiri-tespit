@@ -1,0 +1,10 @@
+{
+    "accuracy": 0.7821118354779237,
+    "balanced_accuracy": 0.5218817239725598,
+    "macro_f1": 0.5035702437508247,
+    "test_kayit_sayisi": 631356,
+    "ozellikler": [
+        "frame.len",
+        "frame.time_delta_displayed"
+    ]
+}

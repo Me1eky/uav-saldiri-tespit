@@ -1,0 +1,12 @@
+{
+    "accuracy": 0.999964613252337,
+    "precision": 1.0,
+    "recall": 0.9999643459865466,
+    "f1_score": 0.9999821726754654,
+    "macro_f1": 0.9988136923031958,
+    "balanced_accuracy": 0.9999821729932733,
+    "egitim_suresi_saniye": 4.791508899999826,
+    "tahmin_suresi_saniye": 0.10425080000095477,
+    "egitim_kayit_sayisi": 678412,
+    "test_kayit_sayisi": 169555
+}

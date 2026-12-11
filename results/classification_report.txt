@@ -1,0 +1,8 @@
+              precision    recall  f1-score   support
+
+      Normal       1.00      1.00      1.00      1271
+     Saldiri       1.00      1.00      1.00    168284
+
+    accuracy                           1.00    169555
+   macro avg       1.00      1.00      1.00    169555
+weighted avg       1.00      1.00      1.00    169555
