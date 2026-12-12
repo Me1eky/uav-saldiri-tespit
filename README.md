@@ -2,9 +2,9 @@
 
 ## Projenin Amacı
 
-Bu proje, insansız hava araçlarının (İHA/UAV) ağ trafiğinde meydana gelen siber saldırıların makine öğrenmesi yöntemleriyle tespit edilmesini amaçlamaktadır.
+Bu proje, insansız hava araçlarının (İHA/UAV) ağ trafiğinde meydana gelen siber saldırıların yapay zekâ destekli yöntemlerle tespit edilmesini amaçlamaktadır.
 
-XGBoost algoritması ile saldırı tespiti gerçekleştirilmiş, SHAP yöntemi ile model kararları açıklanmış ve ONNX formatı kullanılarak modelin Jetson gibi uç cihazlara taşınabilirliği hedeflenmiştir.
+XGBoost algoritması ile saldırı tespiti gerçekleştirilmiş, SHAP yöntemi ile model kararları açıklanmış ve ONNX formatı kullanılarak modeller Jetson gibi uç cihazlara aktarılmak üzere hazırlanmıştır.
 
 ## Kullanılan Teknolojiler
 
@@ -15,130 +15,182 @@ XGBoost algoritması ile saldırı tespiti gerçekleştirilmiş, SHAP yöntemi i
 - SHAP
 - ONNX ve ONNX Runtime
 - Matplotlib
+- Streamlit
 
 ## Veri Seti
 
-Projede gerçek UAV ağ trafiği kayıtları içeren UAV Intrusion Detection Dataset kullanılmıştır.
+Projede UAV Intrusion Detection Dataset kullanılmıştır.
 
-Veri seti: https://github.com/CyberSaR-KAUST/UAV-Intrusion-Detection-Dataset
+Veri seti: [https://github.com/CyberSaR-KAUST/UAV-Intrusion-Detection-Dataset](https://github.com/CyberSaR-KAUST/UAV-Intrusion-Detection-Dataset)
 
-- Case 1 toplam kayıt sayısı: 885.384
-- Temizleme sonrası kayıt sayısı: 847.967
-- Model giriş özellikleri: 30
-- Saldırı türü sayısı: 12
-- Eğitim kayıt sayısı: 678.412
-- Test kayıt sayısı: 169.555
+| Senaryo | Açıklama                  | Ham kayıt sayısı |
+| ------- | ------------------------- | ---------------: |
+| Case 1  | UAV ağ trafiği            |          885.384 |
+| Case 2  | Access Point ağ trafiği   |          631.356 |
+| Case 3  | GCS yer kontrol istasyonu |          149.434 |
 
-Model ikili sınıflandırma yapmaktadır:
+Ana saldırı tespit modeli UAV ağ verileri üzerinde geliştirilmiştir. GCS modeli ek çalışma olarak oluşturulmuş, Access Point verileri ise senaryolar arası değerlendirmede kullanılmıştır.
+
+Modeller ikili sınıflandırma gerçekleştirmektedir:
 
 - 0: Normal trafik
 - 1: Saldırı trafiği
 
 ## Sistem Mimarisi
 
-UAV ağ verisi → Veri ön işleme → XGBoost eğitimi → SHAP analizi → ONNX dönüşümü → Uç cihaz tahmini
+Ağ verisi → Veri ön işleme → XGBoost model eğitimi → SHAP analizi → ONNX dönüşümü → Uç cihaz tahmini
 
 ## Model Performansı
 
-| Metrik | Sonuç |
-|---|---:|
-| Accuracy | %99,9965 |
-| Macro F1-Score | %99,88 |
-| Eğitim süresi | 4,79 saniye |
-| Test kayıt sayısı | 169.555 |
+| Metrik                   |      UAV |      GCS |
+| ------------------------ | -------: | -------: |
+| Temizlenmiş kayıt sayısı |  847.967 |   35.019 |
+| Model giriş özellikleri  |       30 |       41 |
+| Test kayıt sayısı        |  169.555 |    7.004 |
+| Accuracy                 | %99,9965 | %99,8572 |
+| Macro F1-Score           |   %99,88 |   %93,87 |
+
+Sonuçlar, her modelin kendi veri toplama senaryosundan ayrılan test verileri üzerinde elde edilmiştir.
+
+### UAV Confusion Matrix
+
+
 
 ## ONNX Performans Karşılaştırması
 
-| Metrik | XGBoost | ONNX |
-|---|---:|---:|
-| Doğruluk | %99,9965 | %99,9965 |
-| Model boyutu | 268,61 KB | 116,97 KB |
-| Tahmin süresi | 0,415 sn | 2,790 sn |
+| Metrik                       |       UAV |       GCS |
+| ---------------------------- | --------: | --------: |
+| XGBoost model boyutu         | 268,61 KB | 255,06 KB |
+| ONNX model boyutu            | 116,97 KB | 108,39 KB |
+| Boyut azalması               |    %56,45 |    %57,50 |
+| XGBoost ve ONNX tahmin uyumu |      %100 |      %100 |
 
-ONNX dönüşümü sonrasında sınıflandırma tahminleri %100 uyumlu bulunmuştur. Model boyutu yaklaşık %56,45 küçülmüştür.
-
-Performans ölçümleri Windows bilgisayarda CPU kullanılarak gerçekleştirilmiştir.
+ONNX dönüşümü ile modellerin sınıflandırma sonuçları korunmuş ve dosya boyutları azaltılmıştır.
 
 ## SHAP Analizi
 
-Model kararlarını açıklamak amacıyla 1.000 test kaydı üzerinde SHAP analizi gerçekleştirilmiştir.
+Model kararlarını açıklamak ve saldırı tespitinde etkili olan özellikleri belirlemek amacıyla SHAP analizi gerçekleştirilmiştir.
 
-En yüksek SHAP önemine sahip sütunlar:
+UAV modeli için 1.000, GCS modeli için 539 test kaydı kullanılmıştır.
 
-1. udp.length
-2. radiotap.channel.flags.cck
-3. udp.srcport
-4. frame.time_delta_displayed
-5. frame.len
+### UAV SHAP Özellik Önem Grafiği
 
-Veri setindeki sütun ve değer tutarsızlıkları nedeniyle özelliklerin fiziksel anlamları dikkatli yorumlanmalıdır.
 
-### Confusion Matrix
 
-![Confusion Matrix](results/confusion_matrix.png)
+### UAV SHAP Dağılım Grafiği
 
-### SHAP Özellik Önem Grafiği
 
-![SHAP Importance](results/shap_importance.png)
 
-### SHAP Dağılım Grafiği
+### GCS SHAP Özellik Önem Grafiği
 
-![SHAP Summary](results/shap_summary.png)
 
-## Bağımsız Senaryo Deneyi
 
-Modelin farklı ağ ortamlarına genelleme potansiyelini araştırmak amacıyla iki ortak özellik kullanan ayrı bir XGBoost modeli oluşturulmuştur.
+### GCS SHAP Dağılım Grafiği
 
-Case 1 üzerinde eğitilen bu model, Case 2 üzerinde test edilmiştir.
 
-| Metrik | Sonuç |
-|---|---:|
+
+## Senaryolar Arası Değerlendirme
+
+Farklı ağ ortamlarındaki genelleme performansını incelemek amacıyla iki ortak özellik kullanan ayrı bir XGBoost modeli geliştirilmiştir. Model Case 1 üzerinde eğitilmiş ve Case 2 üzerinde test edilmiştir.
+
+| Metrik            |   Sonuç |
+| ----------------- | ------: |
 | Test kayıt sayısı | 631.356 |
-| Accuracy | %78,21 |
-| Balanced Accuracy | %52,19 |
-| Macro F1 | %50,36 |
+| Accuracy          |  %78,21 |
+| Balanced Accuracy |  %52,19 |
+| Macro F1          |  %50,36 |
 
-Bu deney, farklı ağ ortamlarında normal trafik tespitinin geliştirilmesi gerektiğini göstermektedir. İki özellikli doğrulama modeli, ana modelin doğrudan bağımsız testi değildir.
+Bu deney, farklı ağ ortamlarının sınıflandırma performansı üzerindeki etkisini değerlendirmektedir. Ana UAV modelinden ayrı bir doğrulama modelidir.
+
+## Kullanıcı Arayüzü
+
+Streamlit kullanılarak interaktif bir saldırı tespit arayüzü geliştirilmiştir.
+
+- Genel bakış ve proje istatistikleri
+- UAV ve GCS model seçimi
+- Test verileri üzerinden saldırı tespiti
+- CSV dosyası ile veri analizi
+- Normal ve saldırı trafiğinin sınıflandırılması
+- SHAP grafiklerinin görüntülenmesi
+- Model performansının karşılaştırılması
+- Tahmin sürelerinin ölçülmesi
 
 ## Kurulum
 
-Python sanal ortamı oluşturulduktan sonra gerekli kütüphaneler yüklenmelidir.
+Gerekli Python kütüphanelerini yüklemek için:
 
-`pip install -r requirements.txt`
+```bash
+pip install -r requirements.txt
+```
 
-Veri seti boyutları nedeniyle CSV dosyaları GitHub deposuna eklenmemiştir. Veri seti bağlantısından aşağıdaki dosyalar indirilip data klasörüne çıkartılmalıdır:
+Veri setleri dosya boyutları nedeniyle GitHub deposuna eklenmemiştir. Case 1, Case 2 ve Case 3 CSV dosyaları veri seti bağlantısından indirilerek `data` klasörüne yerleştirilmelidir.
 
-- UAV-Case1-Label.csv
-- Access Point Case2 Label.csv
+## Model Eğitimi ve Çalıştırma
 
-## Çalıştırma Sırası
+### UAV Modeli
 
-1. `python veri_inceleme.py`
-2. `python veri_hazirlama.py`
-3. `python model_egitimi.py`
-4. `python shap_analizi.py`
-5. `python onnx_donustur.py`
-6. `python onnx_test.py`
-7. `python bagimsiz_test.py`
-8. `python jetson_tahmin.py`
+```bash
+python veri_inceleme.py
+python veri_hazirlama.py
+python model_egitimi.py
+python shap_analizi.py
+python onnx_donustur.py
+python onnx_test.py
+```
+
+### GCS Modeli
+
+```bash
+python case3_kontrol.py
+python case3_temizleme.py
+python case3_model_egitimi.py
+python case3_onnx.py
+python case3_shap.py
+```
+
+### Senaryolar Arası Değerlendirme
+
+```bash
+python bagimsiz_test.py
+```
+
+### Kullanıcı Arayüzünü Başlatma
+
+```bash
+python -m streamlit run app.py
+```
 
 ## Jetson Entegrasyonu
 
-ONNX formatındaki model, uyumlu Python ve ONNX Runtime ortamı bulunan Jetson cihazlarında çalıştırılmak üzere hazırlanmıştır.
+Eğitilen modeller, ONNX Runtime kullanılarak uç cihazlarda tahmin gerçekleştirmek üzere hazırlanmıştır.
 
-Model dosyası, özellik listesi ve oluşturulan test verileri ile jetson_tahmin.py çalıştırılarak tahmin işlemi gerçekleştirilebilir.
+Jetson üzerinde uyumlu Python ve ARM64 destekli ONNX Runtime ortamı gerekmektedir.
 
-Hazırlanan tahmin demosu Windows üzerinde başarıyla test edilmiştir. Fiziksel Jetson cihazında test ve canlı ağ trafiği entegrasyonu henüz gerçekleştirilmemiştir.
+```bash
+pip install -r requirements_jetson.txt
+```
 
-## Projenin Sınırlılıkları
+Model dosyaları, özellik listeleri ve oluşturulan test verileri cihaza aktarıldıktan sonra:
 
-- Veri setinde sınıf dengesizliği bulunmaktadır.
-- Bazı sütun isimleri ile içerdiği değerler arasında tutarsızlıklar gözlemlenmiştir.
-- Ana modelin yüksek doğruluk oranı aynı veri toplama senaryosundaki test sonuçlarına dayanmaktadır.
-- Farklı ağ ortamlarına genelleme başarısının geliştirilmesi gerekmektedir.
+```bash
+python jetson_tahmin.py
+```
 
-## Geliştirici
+UAV veya GCS modeli seçilerek saldırı tespiti gerçekleştirilebilir.
 
-Melek TERZİ
+### Tahmin Demosu Sonuçları
 
-Bilgisayar Mühendisliği
+| Metrik                 |      UAV |      GCS |
+| ---------------------- | -------: | -------: |
+| Test kayıt sayısı      |       10 |       10 |
+| Doğru tahmin           |       10 |       10 |
+| Demo doğruluğu         |     %100 |     %100 |
+| Ortalama tahmin süresi | 0,106 ms | 0,222 ms |
+
+Performans ölçümleri Windows bilgisayarda CPU kullanılarak gerçekleştirilmiştir. Jetson fiziksel cihaz testi yapılmamıştır.
+
+## Sonuç
+
+XGBoost, ONNX ve SHAP teknolojileri bir araya getirilerek açıklanabilir yapay zekâ destekli bir İHA/UAV saldırı tespit sistemi geliştirilmiştir. Modellerin ONNX formatına dönüştürülmesiyle uç cihazlara aktarılabilirliği hedeflenmiş ve kullanıcı arayüzü üzerinden saldırı tespit sonuçlarının görüntülenmesi sağlanmıştır.
+
+##

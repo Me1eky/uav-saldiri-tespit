@@ -1,0 +1,12 @@
+{
+    "test_kayit_sayisi": 7004,
+    "xgboost_accuracy": 0.9985722444317533,
+    "onnx_accuracy": 0.9985722444317533,
+    "balanced_accuracy": 0.9610359489756475,
+    "macro_f1": 0.9386653496005016,
+    "tahmin_uyumu": 1.0,
+    "xgboost_sure_s": 0.007034299997030757,
+    "onnx_sure_s": 0.016265500002191402,
+    "xgboost_boyut_kb": 255.0625,
+    "onnx_boyut_kb": 108.39453125
+}
